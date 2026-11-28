@@ -5,20 +5,21 @@ import 'package:material_ui/material_ui.dart';
 class CalculatorModel extends ChangeNotifier {
   String displayText = '';
   String expression = '';
-  
+
   num result = 0;
   int validExpression = 0;
 
   int parenIndicator = 0;
+  int negateIndicator = 0;
 
-  void updateDisplayText(String newCharacter) {
+  void updateExpression(String newCharacter) {
     validExpression = 0;
     if (newCharacter == '=') {
       validExpression = _validateExpression();
       if (validExpression == 0) {
         if (expression.isEmpty) {
-          expression = "0=0";
-        } else if (expression == "0=0") {
+          displayText = "0=0";
+        } else if (displayText == "0=0") {
           // if user repeatedly enters an empty string, do nothing.
         } else if (expression.contains('=')) {
           // i.e. 4*3=12 -> 12*3=36
@@ -39,6 +40,11 @@ class CalculatorModel extends ChangeNotifier {
     } else if (newCharacter == 'n') {
       _negationHandler();
     } else {
+      if (negateIndicator == 1 && _isOperator(newCharacter)) {
+        negateIndicator = 0;
+        expression += ')';
+      }
+
       expression += newCharacter;
     }
 
@@ -48,8 +54,11 @@ class CalculatorModel extends ChangeNotifier {
 
       expression = expression.substring(0, 20);
     }
+    _updateDisplayText(expression);
+  }
 
-    displayText = expression;
+  void _updateDisplayText(String character) {
+    displayText = character;
 
     notifyListeners();
   }
@@ -73,18 +82,25 @@ class CalculatorModel extends ChangeNotifier {
     // Expression is valid
     return 0;
   }
-
+  
+  /// If the most recent character is an operator, add '(0-' and set the negateIndicator high.
+  ///     This will tell the system to add a parenthesis before the next operator.
+  /// Else, strip the most recent operand and subtract it from zero wrapped in parentheses.
   void _negationHandler() {
-    // Take the most recent operand and subtract it from 0.
-    int index = expression.length;
-    while (index > 0 || !_isOperator(expression[index])) {
-      index --;
-    }
+      String negate = '(0-';
+    if (_isOperator(expression[expression.length - 1])) {
+      negateIndicator = 1;
+      expression += negate;
+    } else {
+      int index = expression.length - 1;
+      while (!_isOperator(expression[index])) {
+        index --;
+      }
 
-    String negate = '(0-';
-    String exp = expression.substring(0, index);
-    String operand = expression.substring(index + 1);
-    expression = '$exp$negate$operand)';
+      String exp = expression.substring(0, index + 1);
+      String operand = expression.substring(index + 1);
+      expression = '$exp$negate$operand)';
+    }
   }
 
   void _continueOperation(String newCharacter) {
@@ -92,7 +108,7 @@ class CalculatorModel extends ChangeNotifier {
 
     if (newCharacter == '(') {
       expression = '$r*$newCharacter';
-      parenIndicator ++;
+      parenIndicator++;
     } else {
       expression = '$r$newCharacter';
     }
@@ -114,7 +130,7 @@ class CalculatorModel extends ChangeNotifier {
     }
     // Extract everything except the first operator and the equal sign.
     String secondHalfNewExp = expression.substring(index, equalIndex);
-    expression ='$leadingParens$r$secondHalfNewExp';
+    expression = '$leadingParens$r$secondHalfNewExp';
     _treeHandler();
   }
 
@@ -156,14 +172,14 @@ class CalculatorModel extends ChangeNotifier {
   }
 
   void _clearexpression() {
-    expression = '';
+    displayText = expression = '';
     parenIndicator = 0;
     result = 0;
   }
 
   void _backspace() {
     if (expression.length - 1 <= 0) {
-      expression = '';
+      displayText = expression = '';
       parenIndicator = 0;
     } else {
       if (expression[expression.length - 1] == '(') {
@@ -171,6 +187,7 @@ class CalculatorModel extends ChangeNotifier {
       }
 
       expression = expression.substring(0, expression.length - 1);
+      displayText = displayText.substring(0, displayText.length - 1);
     }
   }
 

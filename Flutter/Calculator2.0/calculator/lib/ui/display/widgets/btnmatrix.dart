@@ -91,7 +91,7 @@ class Button extends StatelessWidget {
             : index == 16
             ? 'n' // Negate value
             : btnLabels.elementAt(index); // All other characters
-        btnMatrixAppState.updateDisplayText(character);
+        btnMatrixAppState.updateExpression(character);
 
         int validExpression = btnMatrixAppState.validExpression;
 
