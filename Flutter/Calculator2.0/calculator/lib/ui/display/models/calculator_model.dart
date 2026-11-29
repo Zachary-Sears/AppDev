@@ -43,6 +43,7 @@ class CalculatorModel extends ChangeNotifier {
       if (negateIndicator == 1 && _isOperator(newCharacter)) {
         negateIndicator = 0;
         expression += ')';
+        displayText += ')';
       }
 
       expression += newCharacter;
@@ -87,10 +88,11 @@ class CalculatorModel extends ChangeNotifier {
     if (_isOperator(expression[expression.length - 1])) {
       negateIndicator = 1;
       expression += negate;
+      displayText += '(-';
     } else {
       int index = expression.length - 1;
-      while (!_isOperator(expression[index])) {
-        index--;
+      while (index > 0 && !_isOperator(expression[index])) {
+        index --;
       }
 
       String exp = expression.substring(0, index + 1);
@@ -105,7 +107,7 @@ class CalculatorModel extends ChangeNotifier {
 
     if (result < 0) {
       expression = '(0-$r)';
-      displayText = r;
+      displayText = '($r)';
     } else {
       if (newCharacter == '(') {
         expression = '$r*$newCharacter';
