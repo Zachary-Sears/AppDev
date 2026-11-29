@@ -46,6 +46,7 @@ class CalculatorModel extends ChangeNotifier {
       }
 
       expression += newCharacter;
+      displayText += newCharacter;
     }
 
     if (expression.length > 20) {
@@ -54,11 +55,6 @@ class CalculatorModel extends ChangeNotifier {
 
       expression = expression.substring(0, 20);
     }
-    _updateDisplayText(expression);
-  }
-
-  void _updateDisplayText(String character) {
-    displayText = character;
 
     notifyListeners();
   }
@@ -82,35 +78,43 @@ class CalculatorModel extends ChangeNotifier {
     // Expression is valid
     return 0;
   }
-  
+
   /// If the most recent character is an operator, add '(0-' and set the negateIndicator high.
   ///     This will tell the system to add a parenthesis before the next operator.
   /// Else, strip the most recent operand and subtract it from zero wrapped in parentheses.
   void _negationHandler() {
-      String negate = '(0-';
+    String negate = '(0-';
     if (_isOperator(expression[expression.length - 1])) {
       negateIndicator = 1;
       expression += negate;
     } else {
       int index = expression.length - 1;
       while (!_isOperator(expression[index])) {
-        index --;
+        index--;
       }
 
       String exp = expression.substring(0, index + 1);
       String operand = expression.substring(index + 1);
       expression = '$exp$negate$operand)';
+      displayText = '$exp(-$operand)';
     }
   }
 
   void _continueOperation(String newCharacter) {
     String r = _extractResult();
 
-    if (newCharacter == '(') {
-      expression = '$r*$newCharacter';
-      parenIndicator++;
+    if (result < 0) {
+      expression = '(0-$r)';
+      displayText = r;
     } else {
-      expression = '$r$newCharacter';
+      if (newCharacter == '(') {
+        expression = '$r*$newCharacter';
+        displayText = '$r*$newCharacter';
+        parenIndicator++;
+      } else {
+        expression = '$r$newCharacter';
+        displayText = '$r$newCharacter';
+      }
     }
   }
 
@@ -131,6 +135,7 @@ class CalculatorModel extends ChangeNotifier {
     // Extract everything except the first operator and the equal sign.
     String secondHalfNewExp = expression.substring(index, equalIndex);
     expression = '$leadingParens$r$secondHalfNewExp';
+    displayText = '$leadingParens$r$secondHalfNewExp';
     _treeHandler();
   }
 
@@ -145,6 +150,7 @@ class CalculatorModel extends ChangeNotifier {
     }
 
     expression += '=$result';
+    displayText += '=$result';
   }
 
   void _parenHandler() {
@@ -156,17 +162,21 @@ class CalculatorModel extends ChangeNotifier {
     if (parenIndicator > 0) {
       if (expression.isEmpty) {
         expression += '(';
+        displayText += '(';
         parenIndicator++;
       } else if (expression[expression.length - 1] == '(' ||
           _isOperator(expression[expression.length - 1])) {
         expression += '(';
+        displayText += '(';
         parenIndicator++;
       } else {
         expression += ')';
+        displayText += ')';
         parenIndicator--;
       }
     } else {
       expression += '(';
+      displayText += '(';
       parenIndicator++;
     }
   }
