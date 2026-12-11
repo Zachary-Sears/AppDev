@@ -4,13 +4,20 @@ import '../services/node.dart';
 
 class TreeGenerator {
   Node? root;
+  Stack<String> operatorStack = Stack();
+  Stack<Node> nodeStack = Stack();
   // String? expression;
 // 
-  // TreeGenerator(this.expression);
+  TreeGenerator();
 // 
   /// This method must take in a string of characters and add it to either the operator or operand stack as necessary.
-  void generateTree() {
-
+  void generateNode(String input) {
+    // Step 1: Determine whether input is an operator or a number.
+    if (_isOperator(input)) {
+      operatorStack.push(input);
+    } else {
+      nodeStack.push(Node.fromData(input));
+    }
     // Stack<String> operatorStack = Stack();
     // Stack<Node> nodeStack = Stack();
 // 
@@ -77,6 +84,13 @@ class TreeGenerator {
 // 
     // root = nodeStack.pop();
   // }
+  }
+
+  bool _isOperator(String character) {
+    return character == "+" ||
+      character == "-" ||
+      character == "/" ||
+      character == "*";
   }
 
   int _precedence(String operator) {

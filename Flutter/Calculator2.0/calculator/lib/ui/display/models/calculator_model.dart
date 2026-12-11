@@ -12,52 +12,60 @@ class CalculatorModel extends ChangeNotifier {
   int parenIndicator = 0;
   int negateIndicator = 0;
 
+  /// Take in characters from the button matrix.
+  /// If the newCharacter is a digit, add it to a number string. If the negation flag is set, once the 
   void updateExpression(String newCharacter) {
-    validExpression = 0;
-    if (newCharacter == '=') {
-      validExpression = _validateExpression();
-      if (validExpression == 0) {
-        if (expression.isEmpty) {
-          displayText = "0=0";
-        } else if (displayText == "0=0") {
-          // if user repeatedly enters an empty string, do nothing.
-        } else if (expression.contains('=')) {
-          // i.e. 4*3=12 -> 12*3=36
-          _repeatOperation();
-        } else {
-          _treeHandler();
-        }
-      }
-    } else if ((_isOperator(newCharacter) || newCharacter == '(') &&
-        expression.contains('=')) {
-      _continueOperation(newCharacter);
-    } else if (newCharacter == '(') {
-      _parenHandler();
-    } else if (newCharacter == 'C') {
-      _clearexpression();
-    } else if (newCharacter == 'b') {
-      _backspace();
-    } else if (newCharacter == 'n') {
-      _negationHandler();
-    } else {
-      if (negateIndicator == 1 && _isOperator(newCharacter)) {
-        negateIndicator = 0;
-        expression += ')';
-        displayText += ')';
-      }
+    displayText += newCharacter;
 
-      expression += newCharacter;
-      displayText += newCharacter;
-    }
-
-    if (expression.length > 20) {
-      // Find some way to notify the user that only
-      //  20 characters are allowed in the display.
-
-      expression = expression.substring(0, 20);
-    }
+    
 
     notifyListeners();
+
+    // validExpression = 0;
+    // if (newCharacter == '=') {
+    //   validExpression = _validateExpression();
+    //   if (validExpression == 0) {
+    //     if (expression.isEmpty) {
+    //       displayText = "0=0";
+    //     } else if (displayText == "0=0") {
+    //       // if user repeatedly enters an empty string, do nothing.
+    //     } else if (expression.contains('=')) {
+    //       // i.e. 4*3=12 -> 12*3=36
+    //       _repeatOperation();
+    //     } else {
+    //       _treeHandler();
+    //     }
+    //   }
+    // } else if ((_isOperator(newCharacter) || newCharacter == '(') &&
+    //     expression.contains('=')) {
+    //   _continueOperation(newCharacter);
+    // } else if (newCharacter == '(') {
+    //   _parenHandler();
+    // } else if (newCharacter == 'C') {
+    //   _clearexpression();
+    // } else if (newCharacter == 'b') {
+    //   _backspace();
+    // } else if (newCharacter == 'n') {
+    //   _negationHandler();
+    // } else {
+    //   if (negateIndicator == 1 && _isOperator(newCharacter)) {
+    //     negateIndicator = 0;
+    //     expression += ')';
+    //     displayText += ')';
+    //   }
+
+    //   expression += newCharacter;
+    //   displayText += newCharacter;
+    // }
+
+    // if (expression.length > 20) {
+    //   // Find some way to notify the user that only
+    //   //  20 characters are allowed in the display.
+
+    //   expression = expression.substring(0, 20);
+    // }
+
+    // notifyListeners();
   }
 
   int _validateExpression() {
@@ -144,15 +152,15 @@ class CalculatorModel extends ChangeNotifier {
   void _treeHandler() {
     // Instantiate calculator tree on expression
     // Generate and evaluate the tree.
-    TreeGenerator tree = TreeGenerator(expression);
-    tree.generateTree();
-    result = TreeEvaluator.evaluate(tree);
-    if (result % 1 == 0) {
-      result = result.truncate();
-    }
+    // TreeGenerator tree = TreeGenerator(expression);
+    // tree.generateTree();
+    // result = TreeEvaluator.evaluate(tree);
+    // if (result % 1 == 0) {
+    //   result = result.truncate();
+    // }
 
-    expression += '=$result';
-    displayText += '=$result';
+    // expression += '=$result';
+    // displayText += '=$result';
   }
 
   void _parenHandler() {
