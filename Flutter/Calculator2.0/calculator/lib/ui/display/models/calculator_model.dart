@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 class CalculatorModel extends ChangeNotifier {
   String displayText = '';
-  String expression = '';
 
   num result = 0;
   int validExpression = 0;
@@ -13,78 +12,67 @@ class CalculatorModel extends ChangeNotifier {
   int negateIndicator = 0;
 
   /// Take in characters from the button matrix.
-  /// If the newCharacter is a digit, add it to a number string. If the negation flag is set, once the 
+  /// If the newCharacter is a digit, add it to a number string and pass it to the tree generator.
+  /// If the negation flag is set,
+  ///   once the number is input, multiply it by -1 and pass the result to the tree generator.
   void updateExpression(String newCharacter) {
-    displayText += newCharacter;
+    validExpression = 0;
+    if (newCharacter == '=') {
+      validExpression = _validateExpression();
+      if (validExpression == 0) {
+        if (displayText.isEmpty) {
+          displayText = "0=0";
+        } else if (displayText == "0=0") {
+          // if user repeatedly enters an empty string, do nothing.
+        } else if (displayText.contains('=')) {
+          // i.e. 4*3=12 -> 12*3=36
+          _repeatOperation();
+        } else {
+          _treeHandler();
+        }
+      }
+    } else if ((_isOperator(newCharacter) || newCharacter == '(') &&
+        displayText.contains('=')) {
+      _continueOperation(newCharacter);
+    } else if (newCharacter == '(') {
+      _parenHandler();
+    } else if (newCharacter == 'C') {
+      _clearDisplayText();
+    } else if (newCharacter == 'b') {
+      _backspace();
+    } else if (newCharacter == 'n') {
+      _negationHandler();
+    } else {
+      displayText += newCharacter;
+    }
 
-    
+    if (displayText.length > 20) {
+      // Find some way to notify the user that only
+      //  20 characters are allowed in the display.
+
+      displayText = displayText.substring(0, 20);
+    }
 
     notifyListeners();
-
-    // validExpression = 0;
-    // if (newCharacter == '=') {
-    //   validExpression = _validateExpression();
-    //   if (validExpression == 0) {
-    //     if (expression.isEmpty) {
-    //       displayText = "0=0";
-    //     } else if (displayText == "0=0") {
-    //       // if user repeatedly enters an empty string, do nothing.
-    //     } else if (expression.contains('=')) {
-    //       // i.e. 4*3=12 -> 12*3=36
-    //       _repeatOperation();
-    //     } else {
-    //       _treeHandler();
-    //     }
-    //   }
-    // } else if ((_isOperator(newCharacter) || newCharacter == '(') &&
-    //     expression.contains('=')) {
-    //   _continueOperation(newCharacter);
-    // } else if (newCharacter == '(') {
-    //   _parenHandler();
-    // } else if (newCharacter == 'C') {
-    //   _clearexpression();
-    // } else if (newCharacter == 'b') {
-    //   _backspace();
-    // } else if (newCharacter == 'n') {
-    //   _negationHandler();
-    // } else {
-    //   if (negateIndicator == 1 && _isOperator(newCharacter)) {
-    //     negateIndicator = 0;
-    //     expression += ')';
-    //     displayText += ')';
-    //   }
-
-    //   expression += newCharacter;
-    //   displayText += newCharacter;
-    // }
-
-    // if (expression.length > 20) {
-    //   // Find some way to notify the user that only
-    //   //  20 characters are allowed in the display.
-
-    //   expression = expression.substring(0, 20);
-    // }
-
-    // notifyListeners();
   }
 
   int _validateExpression() {
     // Check if the first or last character in the expression is an operator.
-    if (_isOperator(expression[0]) ||
-        _isOperator(expression[expression.length - 1])) {
+    if (_isOperator(displayText[0]) ||
+        _isOperator(displayText[displayText.length - 1])) {
       return 1;
     }
 
     // Check if two operators are next to each other i.e. '*+'.
     int i = 1;
-    while (i < expression.length - 1) {
-      if (_isOperator(expression[i]) && _isOperator(expression[i + 1])) {
+    while (i < displayText.length - 1) {
+      if (_isOperator(displayText[i]) && _isOperator(displayText[i + 1])) {
         return 2;
       }
       i++;
     }
 
-    // Expression is valid
+    // displayText is valid
     return 0;
   }
 
@@ -93,19 +81,19 @@ class CalculatorModel extends ChangeNotifier {
   /// Else, strip the most recent operand and subtract it from zero wrapped in parentheses.
   void _negationHandler() {
     String negate = '(0-';
-    if (_isOperator(expression[expression.length - 1])) {
+    if (_isOperator(displayText[displayText.length - 1])) {
       negateIndicator = 1;
-      expression += negate;
+      displayText += negate;
       displayText += '(-';
     } else {
-      int index = expression.length - 1;
-      while (index > 0 && !_isOperator(expression[index])) {
+      int index = displayText.length - 1;
+      while (index > 0 && !_isOperator(displayText[index])) {
         index --;
       }
 
-      String exp = expression.substring(0, index + 1);
-      String operand = expression.substring(index + 1);
-      expression = '$exp$negate$operand)';
+      String exp = displayText.substring(0, index + 1);
+      String operand = displayText.substring(index + 1);
+      displayText = '$exp$negate$operand)';
       displayText = '$exp(-$operand)';
     }
   }
@@ -114,15 +102,15 @@ class CalculatorModel extends ChangeNotifier {
     String r = _extractResult();
 
     if (result < 0) {
-      expression = '(0-$r)';
+      displayText = '(0-$r)';
       displayText = '($r)';
     } else {
       if (newCharacter == '(') {
-        expression = '$r*$newCharacter';
+        displayText = '$r*$newCharacter';
         displayText = '$r*$newCharacter';
         parenIndicator++;
       } else {
-        expression = '$r$newCharacter';
+        displayText = '$r$newCharacter';
         displayText = '$r$newCharacter';
       }
     }
@@ -130,37 +118,36 @@ class CalculatorModel extends ChangeNotifier {
 
   void _repeatOperation() {
     int equalIndex = _equalIndex();
-    // Extract result from expression
+    // Extract result from displayText
     String r = _extractResult();
     // Find the index of the first operator.
     int index = 0;
     String leadingParens = '';
-    while (!_isOperator(expression[index])) {
-      if (expression[index] == '(') {
+    while (!_isOperator(displayText[index])) {
+      if (displayText[index] == '(') {
         leadingParens += '(';
       }
 
       index++;
     }
     // Extract everything except the first operator and the equal sign.
-    String secondHalfNewExp = expression.substring(index, equalIndex);
-    expression = '$leadingParens$r$secondHalfNewExp';
+    String secondHalfNewExp = displayText.substring(index, equalIndex);
+    displayText = '$leadingParens$r$secondHalfNewExp';
     displayText = '$leadingParens$r$secondHalfNewExp';
     _treeHandler();
   }
 
   void _treeHandler() {
-    // Instantiate calculator tree on expression
+    // Instantiate calculator tree on displayText
     // Generate and evaluate the tree.
-    // TreeGenerator tree = TreeGenerator(expression);
-    // tree.generateTree();
-    // result = TreeEvaluator.evaluate(tree);
-    // if (result % 1 == 0) {
-    //   result = result.truncate();
-    // }
+    TreeGenerator tree = TreeGenerator(displayText);
+    tree.generateTree();
+    result = TreeEvaluator.evaluate(tree);
+    if (result % 1 == 0) {
+      result = result.truncate();
+    }
 
-    // expression += '=$result';
-    // displayText += '=$result';
+    displayText += '=$result';
   }
 
   void _parenHandler() {
@@ -170,43 +157,43 @@ class CalculatorModel extends ChangeNotifier {
        *  the previous character is an operator
        */
     if (parenIndicator > 0) {
-      if (expression.isEmpty) {
-        expression += '(';
+      if (displayText.isEmpty) {
+        displayText += '(';
         displayText += '(';
         parenIndicator++;
-      } else if (expression[expression.length - 1] == '(' ||
-          _isOperator(expression[expression.length - 1])) {
-        expression += '(';
+      } else if (displayText[displayText.length - 1] == '(' ||
+          _isOperator(displayText[displayText.length - 1])) {
+        displayText += '(';
         displayText += '(';
         parenIndicator++;
       } else {
-        expression += ')';
+        displayText += ')';
         displayText += ')';
         parenIndicator--;
       }
     } else {
-      expression += '(';
+      displayText += '(';
       displayText += '(';
       parenIndicator++;
     }
   }
 
-  void _clearexpression() {
-    displayText = expression = '';
+  void _clearDisplayText() {
+    displayText = displayText = '';
     parenIndicator = 0;
     result = 0;
   }
 
   void _backspace() {
-    if (expression.length - 1 <= 0) {
-      displayText = expression = '';
+    if (displayText.length - 1 <= 0) {
+      displayText = displayText = '';
       parenIndicator = 0;
     } else {
-      if (expression[expression.length - 1] == '(') {
+      if (displayText[displayText.length - 1] == '(') {
         parenIndicator--;
       }
 
-      expression = expression.substring(0, expression.length - 1);
+      displayText = displayText.substring(0, displayText.length - 1);
       displayText = displayText.substring(0, displayText.length - 1);
     }
   }
@@ -219,10 +206,10 @@ class CalculatorModel extends ChangeNotifier {
   }
 
   String _extractResult() {
-    return expression.substring(_equalIndex() + 1);
+    return displayText.substring(_equalIndex() + 1);
   }
 
   int _equalIndex() {
-    return expression.indexOf('=');
+    return displayText.indexOf('=');
   }
 }
